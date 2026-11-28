@@ -22,7 +22,7 @@ final class KepadatanService
         $now = new \DateTimeImmutable('now', $tz);
 
         $minute = (int) $now->format('i');
-        $slotStartMinute = $minute < 30 ? 0 : 30;
+        $slotStartMinute = $minute < 60 ? 0 : 60;
         $slotStart = $now->setTime((int) $now->format('H'), $slotStartMinute, 0);
         $slotEnd = $slotStart->modify('+30 minutes');
 
