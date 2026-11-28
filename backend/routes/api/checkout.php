@@ -17,6 +17,7 @@ $auth    = requireRole('pembeli');
 $input   = getInput();
 $catatan = is_string($input['catatan'] ?? null) ? trim($input['catatan']) : '';
 $metode  = is_string($input['metode_bayar'] ?? null) ? strtolower(trim($input['metode_bayar'])) : 'tunai';
+$slot    = is_string($input['slot'] ?? null) ? trim($input['slot']) : '08.00';
  
 if (strlen($catatan) > 500) {
     jsonResponse(400, ['message' => 'Validasi gagal', 'errors' => ['catatan' => 'Catatan maksimal 500 karakter.']]);

@@ -15,6 +15,7 @@ $roleMap = [
     'pembeli' => ['status_akun' => 'aktif', 'pesan' => 'Registrasi berhasil. Silahkan Login'],
     'penjual' => ['status_akun' => 'pending', 'pesan' => 'Pendaftaran berhasil. Akun menunggu persetujuan admin'],
     'super_admin' => ['status_akun' => 'aktif','pesan' => 'Akun admin berhasil dibuat'],
+    'admin_kantin' => ['status_akun' => 'aktif',   'pesan' => 'Akun admin kantin berhasil dibuat.'],
 ];
 
 $input = getInput();

@@ -18,18 +18,26 @@ handleCors();
  *                                     varian_json=[{id?,nama,harga,stok},...] (atau harga+stok legacy → Reguler)
  * DELETE /api/penjual/menu?id=ID      nonaktifkan menu
  */
-$auth   = requireRole('penjual');
+$auth   = requirePermission('produk.kelola', 'produk.lihat_semua');
 $userId = (int) $auth['sub'];
 $method = $_SERVER['REQUEST_METHOD'];
+$bisaKelola = hasPermission($auth, 'produk.kelola');
 
 try {
-    $profilId = Penjual::profilIdForUser($userId);
+    $profilId = null;
+    if ($bisaKelola) {
+        $profilId = Penjual::profilIdForUser($userId);
     if (!$profilId) {
         jsonResponse(403, ['message' => 'Profil penjual belum tersedia.']);
+        }
     }
 
     if ($method === 'GET') {
         jsonResponse(200, ['success' => true, 'data' => Menu::untukPenjual($profilId)]);
+    }
+
+    if (!$bisaKelola) {
+        jsonResponse(403, ['message' => 'Admin kantin hanya dapat melihat menu penjual']);
     }
 
     if ($method === 'POST') {

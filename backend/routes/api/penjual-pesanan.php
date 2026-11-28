@@ -14,20 +14,15 @@ handleCors();
  * GET /api/penjual/pesanan?status=aktif|semua&limit=N   daftar pesanan milik penjual
  * PUT /api/penjual/pesanan   {id, aksi}                 aksi: konfirmasi|proses|siap|selesai|batal
  */
-$auth   = requireRole('penjual');
+$auth   = requirePermission('pesanan.kelola_toko');
 $method = $_SERVER['REQUEST_METHOD'];
 
 try {
-    $profilId = Penjual::profilIdForUser((int) $auth['sub']);
-    if (!$profilId) {
-        jsonResponse(403, ['message' => 'Profil penjual belum tersedia.']);
-    }
-
     if ($method === 'GET') {
-        $mode  = ($_GET['status'] ?? 'aktif') === 'semua' ? 'semua' : 'aktif';
+        $mode = ($_GET['status'] ?? 'aktif') === 'semua' ? 'semua' : 'aktif';
         $limit = filter_var($_GET['limit'] ?? 100, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 500]]) ?: 100;
 
-        jsonResponse(200, ['success' => true, 'data' => Penjual::pesanan($profilId, $mode, $limit)]);
+        jsonResponse(200, ['success' => true, 'data' => Penjual::pesanan(null, $mode, $limit)]);
     }
 
     if ($method === 'PUT' || $method === 'POST') {

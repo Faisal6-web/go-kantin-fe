@@ -11,12 +11,15 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     jsonResponse(405, ['message' => 'Method tidak diizinkan']);
 }
 
-$auth = requireRole('penjual');
+$auth = requirePermission('laporan.lihat_semua', 'laporan.lihat_milik');
 
 try {
-    $profilId = Penjual::profilIdForUser((int) $auth['sub']);
-    if (!$profilId) {
+    $profilId = null;
+    if (!hasPermission($auth, 'laporan.lihat_semua')) {
+        $profilId = Penjual::profilIdForUser((int) $auth['sub']);
+         if(!$profilId) {   
         jsonResponse(403, ['message' => 'Profil penjual belum tersedia.']);
+        }
     }
 
     jsonResponse(200, ['success' => true, 'data' => Penjual::dashboard($profilId)]);

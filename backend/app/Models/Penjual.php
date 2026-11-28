@@ -92,6 +92,14 @@ final class Penjual {
         $hari = self::HARI;
         $hariIni = self::HARI_INI;
 
+        // null = semua penjual (admin kantin); angka = hanya satu penjual
+        $semua = $profilId === null;
+        $fT  = $semua ? 'TRUE' : 't.id_profil_penjual = :p';
+        $fT2 = $semua ? 'TRUE' : 't.id_profil_penjual = :p2';
+        $fP  = $semua ? 'TRUE' : 'p.id_profil_penjual = :p';
+        $fU  = $semua ? 'TRUE' : 'id_profil_penjual = :p';
+        $bind = $semua ? [] : [':p' => $profilId];
+
         // 1. Pendapatan hari ini / per-hari
         $stmt = $pdo->prepare(
             "SELECT COALESCE(SUM(t.subtotal) FILTER (WHERE t.status_transaksi IN ($in) AND $hari = $hariIni), 0) AS pendapatan,
@@ -107,10 +115,10 @@ final class Penjual {
             "SELECT lower(k.nama_kategori) AS kategori, COUNT(*) AS jumlah
              FROM produk p
              JOIN kategori_produk k ON k.id_kategori_produk = p.id_kategori_produk
-             WHERE p.id_profil_penjual = :p AND p.status_produk = 'aktif'
+             WHERE $fP AND p.status_produk = 'aktif'
              GROUP BY lower(k.nama_kategori)"
         );
-        $stmt->execute([':p' => $profilId]);
+        $stmt->execute($bind);
         $perKategori = [];
         foreach ($stmt->fetchAll() as $r) {
             $perKategori[$r['kategori']] = (int) $r['jumlah'];
@@ -121,11 +129,11 @@ final class Penjual {
             "SELECT p.nama_produk, v.nama_varian, v.stok
              FROM varian_produk v
              JOIN produk p ON p.id_produk = v.id_produk
-             WHERE p.id_profil_penjual = :p AND p.status_produk = 'aktif' AND v.status_aktif = TRUE
+             WHERE fP AND p.status_produk = 'aktif' AND v.status_aktif = TRUE
                AND v.stok <= CASE WHEN v.batas_stok_minimum > 0 THEN v.batas_stok_minimum ELSE 5 END
              ORDER BY v.stok, p.nama_produk"
         );
-        $stmt->execute([':p' => $profilId]);
+        $stmt->execute($bind);
         $menipis = $stmt->fetchAll();
         $lowStock = [];
         foreach (array_slice($menipis, 0, 5) as $r) {
@@ -137,13 +145,13 @@ final class Penjual {
             "SELECT k.nama_kategori AS nama, COALESCE(SUM(v.stok), 0) AS sisa
              FROM kategori_produk k
              JOIN produk p ON p.id_kategori_produk = k.id_kategori_produk
-                  AND p.id_profil_penjual = :p AND p.status_produk = 'aktif'
+                  AND $fP AND p.status_produk = 'aktif'
              JOIN varian_produk v ON v.id_produk = p.id_produk AND v.status_aktif = TRUE
              WHERE k.status_aktif = TRUE
              GROUP BY k.id_kategori_produk, k.nama_kategori
              ORDER BY k.id_kategori_produk"
         );
-        $stmt->execute([':p' => $profilId]);
+        $stmt->execute($bind);
         $sisaRows = $stmt->fetchAll();
 
         $stmt = $pdo->prepare(
@@ -153,12 +161,12 @@ final class Penjual {
              JOIN varian_produk v ON v.id_varian_produk = dt.id_varian_produk
              JOIN produk p ON p.id_produk = v.id_produk
              JOIN kategori_produk k ON k.id_kategori_produk = p.id_kategori_produk
-             WHERE t.id_profil_penjual = :p
+             WHERE $fT
                AND t.status_transaksi IN ($in)
                AND $hari = $hariIni
              GROUP BY k.nama_kategori"
         );
-        $stmt->execute([':p' => $profilId]);
+        $stmt->execute($bind);
         $jual = [];
         foreach ($stmt->fetchAll() as $r) {
             $jual[$r['nama']] = $r;
@@ -178,12 +186,12 @@ final class Penjual {
         $stmt = $pdo->prepare(
             "SELECT $hari AS hari, SUM(t.subtotal) AS total
              FROM transaksi t
-             WHERE t.id_profil_penjual = :p
+             WHERE $fT
                AND t.status_transaksi IN ($in)
                AND $hari >= $hariIni - 6
              GROUP BY 1"
         );
-        $stmt->execute([':p' => $profilId]);
+        $stmt->execute($bind);
         $perHari = [];
         foreach ($stmt->fetchAll() as $r) {
             $perHari[$r['hari']] = (float) $r['total'];
@@ -212,17 +220,17 @@ final class Penjual {
                  SELECT vp.id_produk, SUM(dt.jumlah) AS terjual
                  FROM detail_transaksi dt
                  JOIN transaksi t ON t.id_transaksi = dt.id_transaksi
-                      AND t.id_profil_penjual = :p2 AND t.status_transaksi IN ($in)
+                      AND $fT2 AND t.status_transaksi IN ($in)
                  JOIN varian_produk vp ON vp.id_varian_produk = dt.id_varian_produk
                  GROUP BY vp.id_produk
              ) s ON s.id_produk = p.id_produk
-             WHERE p.id_profil_penjual = :p AND p.status_produk = 'aktif'
+             WHERE $fP AND p.status_produk = 'aktif'
              GROUP BY p.id_produk, s.terjual
              HAVING COALESCE(s.terjual, 0) > 0
              ORDER BY COALESCE(s.terjual, 0) DESC, p.id_produk
              LIMIT 5"
         );
-        $stmt->execute([':p' => $profilId, ':p2' => $profilId]);
+        $stmt->execute($semua ? [] : [':p' => $profilId, ':p2' => $profilId]);
         $bestsellers = [];
         $rank = 1;
         foreach ($stmt->fetchAll() as $r) {
@@ -238,9 +246,9 @@ final class Penjual {
         // 7. Jumlah pesanan yang masih berjalan (untuk badge menu Antrean)
         $stmt = $pdo->prepare(
             'SELECT COUNT(*) FROM transaksi
-             WHERE id_profil_penjual = :p AND status_transaksi IN (\'' . implode("','", self::AKTIF) . '\')'
+             WHERE ' . $fU . ' AND status_transaksi IN (\'' . implode("','", self::AKTIF) . '\')'
         );
-        $stmt->execute([':p' => $profilId]);
+        $stmt->execute($bind);
         $aktif = (int) $stmt->fetchColumn();
 
         $selesai = (int) ($ringkas['transaksi'] ?? 0);
@@ -257,10 +265,10 @@ final class Penjual {
                 ORDER BY p.id_pembayaran DESC
                 LIMIT 1
             ) pb ON TRUE
-            WHERE t.id_profil_penjual = :p AND t.status_transaksi = 'selesai'
+            WHERE $fT AND t.status_transaksi = 'selesai'
             GROUP BY 1"
         );
-        $stmt->execute([':p' => $profilId]);
+        $stmt->execute($bind);
         $perMetode = [];
         foreach ($stmt->fetchAll() as $r) {
             $perMetode[$r['metode']] = (int) $r['jumlah'];
@@ -289,13 +297,12 @@ final class Penjual {
     /**
      * @param string $mode 'aktif' (antrean berjalan, terlama dulu) atau 'semua' (riwayat, terbaru dulu)
      */
-    public static function pesanan(int $profilId, string $mode = 'aktif', int $limit = 100): array
-    {
+    public static function pesanan(int $profilId, string $mode = 'aktif', int $limit = 100): array {
         $pdo = Database::connection();
         $statuses = $mode === 'semua' ? self::SEMUA : self::AKTIF;
         $urut = $mode === 'semua' ? 'DESC' : 'ASC';
 
-        $params = [':p' => $profilId];
+        $params = $profilId === null ? [] : [':p' => $profilId];
         $holders = [];
         foreach ($statuses as $i => $status) {
             $holders[] = ':s' . $i;
@@ -305,7 +312,7 @@ final class Penjual {
         $sql = "WITH harian AS (
                     SELECT t.*, ROW_NUMBER() OVER (PARTITION BY " . self::HARI . " ORDER BY t.id_transaksi) AS no_antri
                     FROM transaksi t
-                    WHERE t.id_profil_penjual = :p
+                    WHERE " . ($profilId === null ? 'TRUE' : 't.id_profil_penjual = :p') . "
                 )
                 SELECT t.id_transaksi AS id,
                        t.kode_transaksi,
@@ -318,7 +325,11 @@ final class Penjual {
                        u.username AS pembeli,
                        COALESCE(u.no_hp, u.email, '-') AS kontak,
                        COALESCE(pb.kode_metode, 'tunai') AS metode,
-                       COALESCE(pb.status_pembayaran, 'pending') AS status_bayar
+                       COALESCE(pb.status_pembayaran, 'pending') AS status_bayar,
+                       pp.nama_usaha AS stand,
+                       CASE WHEN t.slot_mulai IS NOT NULL
+                            THEN to_char(t.slot_mulai AT TIME ZONE 'Asia/Jakarta', 'HH24.MI') || '–' || to_char(t.slot_selesai AT TIME ZONE 'Asia/Jakarta', 'HH24.MI')
+                       END AS slot_label
                 FROM harian t
                 JOIN users u ON u.id_user = t.id_pembeli
                 LEFT JOIN LATERAL (
@@ -366,9 +377,9 @@ final class Penjual {
         $out = [];
         foreach ($rows as $r) {
             // Jadwal pengambilan dicatat checkout di awal catatan: "[Ambil 12.00–12.30] catatan..."
-            $slot = 'Segera';
+            $slot = !empty($r['slot_label']) ? $r['slot_label'] : 'Segera';
             $catatan = (string) $r['catatan_raw'];
-            if (preg_match('/^\[Ambil ([^\]]+)\]\s*/u', $catatan, $m)) {
+            if (empty($r['slot_label']) && preg_match('/^\[Ambil ([^\]]+)\]\s*/u', $catatan, $m)) {
                 $slot = $m[1];
                 $catatan = trim(substr($catatan, strlen($m[0])));
             }
@@ -376,6 +387,7 @@ final class Penjual {
             $out[] = [
                 'id'       => (int) $r['id'],
                 'queue'    => 'A-' . str_pad((string) $r['no_antri'], 3, '0', STR_PAD_LEFT),
+                'stand'    => $r['stand'],
                 'kode'     => '#' . $r['kode_transaksi'],
                 'kode_raw' => $r['kode_transaksi'],
                 'status'   => $r['status'],

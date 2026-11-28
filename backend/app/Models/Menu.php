@@ -16,34 +16,30 @@ final class Menu {
                     COALESCE(p.deskripsi, '') AS deskripsi,
                     p.gambar,
                     p.status_produk AS status,
+                    pp.nama_usaha AS penjual,
                     COALESCE(vc.n, 0) AS varian,
-                    COALESCE(vc.id_varian, 0) AS id_varian,
-                    COALESCE(vc.harga_min, 0) AS harga,
-                    COALESCE(vc.stok_total, 0) AS stok,
-                    COALESCE(vc.items, '[]'::json) AS variants_json
+                    pv.id_varian_produk AS id_varian,
+                    COALESCE(pv.harga_satuan, 0) AS harga,
+                    COALESCE(pv.stok, 0) AS stok
              FROM produk p
              JOIN kategori_produk k ON k.id_kategori_produk = p.id_kategori_produk
+             JOIN profil_penjual pp ON pp.id_profil_penjual = p.id_profil_penjual
              LEFT JOIN LATERAL (
-                 SELECT COUNT(*)::int AS n,
-                        MIN(v.harga_satuan) AS harga_min,
-                        SUM(v.stok)::int AS stok_total,
-                        (ARRAY_AGG(v.id_varian_produk ORDER BY v.id_varian_produk))[1] AS id_varian,
-                        json_agg(
-                            json_build_object(
-                                'id', v.id_varian_produk,
-                                'nama', v.nama_varian,
-                                'harga', v.harga_satuan,
-                                'stok', v.stok
-                            )
-                            ORDER BY v.id_varian_produk
-                        ) AS items
+                 SELECT v.id_varian_produk, v.harga_satuan, v.stok
+                 FROM varian_produk v
+                 WHERE v.id_produk = p.id_produk AND v.status_aktif = TRUE
+                 ORDER BY v.id_varian_produk
+                 LIMIT 1
+                            ) pv ON TRUE 
+                            LEFT JOIN LATERAL (
+                 SELECT COUNT(*) AS n
                  FROM varian_produk v
                  WHERE v.id_produk = p.id_produk AND v.status_aktif = TRUE
              ) vc ON TRUE
-             WHERE p.id_profil_penjual = :p
+             WHERE " . ($profilId === null ? 'TRUE' : 'p.id_profil_penjual = :p') . "
              ORDER BY p.id_produk"
         );
-        $stmt->execute([':p' => $profilId]);
+        $stmt->execute($profilId === null ? [] : [':p' => $profilId]);
         $rows = $stmt->fetchAll();
 
         foreach ($rows as &$r) {
@@ -54,28 +50,11 @@ final class Menu {
             $r['harga']       = (int) round((float) $r['harga']);
             $r['stok']        = (int) $r['stok'];
             $r['gambar']      = Media::url($r['gambar']);
-
-            $variants = json_decode((string) ($r['variants_json'] ?? '[]'), true);
-            unset($r['variants_json']);
-            $r['variants'] = [];
-            if (is_array($variants)) {
-                foreach ($variants as $v) {
-                    if (!is_array($v)) {
-                        continue;
-                    }
-                    $r['variants'][] = [
-                        'id' => (int) ($v['id'] ?? 0),
-                        'nama' => (string) ($v['nama'] ?? ''),
-                        'harga' => (int) round((float) ($v['harga'] ?? 0)),
-                        'stok' => (int) ($v['stok'] ?? 0),
-                    ];
-                }
-            }
         }
-        unset($r);
+            unset($r['variants_json']);
 
-        return $rows;
-    }
+            return $rows;
+        }
 
     public static function riwayatStok(int $profilId, int $limit = 200): array {
         $stmt = Database::connection()->prepare(
@@ -85,23 +64,26 @@ final class Menu {
                     l.jumlah_perubahan AS jumlah,
                     l.stok_sebelum AS sebelum,
                     l.stok_sesudah AS sesudah,
+                    pp.nama_usaha AS stand,
                     COALESCE(u.username, 'Sistem') AS petugas,
                     COALESCE(l.keterangan, '') AS keterangan
              FROM stok_log l
              JOIN varian_produk v ON v.id_varian_produk = l.id_varian_produk
              JOIN produk p ON p.id_produk = v.id_produk
+             JOIN profil_penjual pp ON pp.id_profil_penjual = p.id_profil_penjual
              LEFT JOIN users u ON u.id_user = l.id_user
-             WHERE p.id_profil_penjual = :p
+             WHERE " . ($profilId === null ? 'TRUE' : 'p.id_profil_penjual = :p') . "
              ORDER BY l.created_at DESC, l.id_stok_log DESC
              LIMIT " . max(1, min($limit, 500))
         );
-        $stmt->execute([':p' => $profilId]);
+        $stmt->execute($profilId === null ? [] : [':p' => $profilId]);
 
         $out = [];
         foreach ($stmt->fetchAll() as $r) {
             $out[] = [
                 'waktu'      => $r['waktu'],
                 'produk'     => $r['nama_produk'] . ' / ' . $r['nama_varian'],
+                'stand'      => $r['stand'],
                 'jenis'      => $r['jenis'],
                 'jumlah'     => (int) $r['jumlah'],
                 'sebelum'    => (int) $r['sebelum'],
