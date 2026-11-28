@@ -57,12 +57,24 @@ final class CheckoutService {
                 throw new HttpException(400, 'Keranjang masih kosong.');
             }
  
-            $perPenjual = [];
+            $standStmt = $pdo->query(
+                "SELECT pp.id_profil_penjual
+                FROM profil_penjual pp
+                JOIN user_roles ur ON ur.id_user = pp.id_user
+                JOIN roles r ON r.id_role = ur.id_role
+                WHERE r.nama_role = 'admin_penjual'
+                ORDER BY pp.id_profil_penjual ASC
+                LIMIT 1"
+            );
+            $idStandUtama = (int) $standStmt->fetchColumn();
+            if ($idStandUtama < 1) {
+                throw new HttpException(500, 'Profil Admin Penjual (Stand Utama) belum dikonfigurasi.');
+            }
             foreach ($items as $item) {
                 if ((int) $item['tersedia'] !== 1) {
                     throw new HttpException(409, $item['nama_produk'] . ' sedang tidak tersedia. Hapus dari keranjang lalu coba lagi.');
                 }
-                $perPenjual[(int) $item['id_profil_penjual']][] = $item;
+                $perPenjual = [$idStandUtama => $items];
             }
  
             $hasil = [];
