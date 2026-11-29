@@ -15,22 +15,26 @@ handleCors();
  * GET  /api/penjual/stok   riwayat perubahan stok (Mutasi Stok)
  * POST /api/penjual/stok   {id_varian, jenis: masuk|keluar|penyesuaian, jumlah, keterangan}
  */
-$auth   = requirePermission('produk.kelola', 'stok.lihat_semua');
+$auth   = requirePermission('produk.kelola', 'analitik.toko');
 $userId = (int) $auth['sub'];
 $method = $_SERVER['REQUEST_METHOD'];
 $bisaKelola = hasPermission($auth, 'produk.kelola');
 
 try {
-    $profilId = null;
-    if ($bisaKelola) {
     $profilId = Penjual::profilIdForUser($userId);
     if (!$profilId) {
         jsonResponse(403, ['message' => 'Profil penjual belum tersedia.']);
-        }
     }
 
     if ($method === 'GET') {
-        jsonResponse(200, ['success' => true, 'data' => Menu::riwayatStok($profilId)]);
+        $data = $bisaKelola
+            ? Menu::riwayatStok(null, $userId)
+            : Menu::riwayatStok($profilId, null);
+        jsonResponse(200, ['success' => true, 'data' => $data]);
+    }
+
+    if (!$bisaKelola) {
+        jsonResponse(403, ['message' => 'Hanya penjual pemilik produk yang dapat mengubah stok.']);
     }
 
     if ($method === 'POST') {

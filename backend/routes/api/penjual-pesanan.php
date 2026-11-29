@@ -16,13 +16,19 @@ handleCors();
  */
 $auth   = requirePermission('pesanan.kelola_toko');
 $method = $_SERVER['REQUEST_METHOD'];
+$method   = $_SERVER['REQUEST_METHOD'];
+$profilId = Penjual::profilIdForUser($userId);
+
+if (!$profilId) {
+    jsonResponse(403, ['message' => 'Profil Stand Utama (admin_penjual) belum tersedia.']);
+}
 
 try {
     if ($method === 'GET') {
         $mode = ($_GET['status'] ?? 'aktif') === 'semua' ? 'semua' : 'aktif';
         $limit = filter_var($_GET['limit'] ?? 100, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 500]]) ?: 100;
 
-        jsonResponse(200, ['success' => true, 'data' => Penjual::pesanan(null, $mode, $limit)]);
+        jsonResponse(200, ['success' => true, 'data' => Penjual::pesanan($profilId, $mode, $limit)]);
     }
 
     if ($method === 'PUT' || $method === 'POST') {
@@ -34,7 +40,7 @@ try {
             jsonResponse(400, ['message' => 'Validasi gagal', 'errors' => ['id' => 'ID pesanan dan aksi wajib diisi.']]);
         }
 
-        $hasil = PesananService::ubahStatus($profilId, $id, $aksi, (int) $auth['sub']);
+        $hasil = PesananService::ubahStatus($profilId, $id, $aksi, $userId);
         jsonResponse(200, ['success' => true, 'message' => $hasil['pesan'], 'data' => $hasil]);
     }
 

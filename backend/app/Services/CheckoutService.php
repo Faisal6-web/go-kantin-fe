@@ -74,8 +74,8 @@ final class CheckoutService {
                 if ((int) $item['tersedia'] !== 1) {
                     throw new HttpException(409, $item['nama_produk'] . ' sedang tidak tersedia. Hapus dari keranjang lalu coba lagi.');
                 }
-                $perPenjual = [$idStandUtama => $items];
             }
+            $perPenjual = [$idStandUtama => $items];
  
             $hasil = [];
  

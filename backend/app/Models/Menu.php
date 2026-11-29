@@ -5,9 +5,20 @@ namespace App\Models;
 use App\Core\Database;
 use App\Core\Media;
 
-/** Daftar menu dan riwayat stok milik satu penjual. */
+/** Daftar menu dan riwayat stok milik penjual (distributor) maupun Stand Utama. */
 final class Menu {
-    public static function untukPenjual(int $profilId): array {
+    public static function untukPenjual(?int $profilId = null, ?int $penjualUserId = null): array {
+        if ($penjualUserId !== null) {
+            $where = 'p.id_penjual = :u';
+            $bind = [':u' => $penjualUserId];
+        } elseif ($profilId !== null) {
+            $where = 'p.id_profil_penjual = :p';
+            $bind = [':p' => $profilId];
+        } else {
+            $where = 'TRUE';
+            $bind = [];
+        }
+
         $stmt = Database::connection()->prepare(
             "SELECT p.id_produk AS id,
                     p.nama_produk AS nama,
@@ -17,6 +28,7 @@ final class Menu {
                     p.gambar,
                     p.status_produk AS status,
                     pp.nama_usaha AS penjual,
+                    COALESCE(up.username, '-') AS pemasok,
                     COALESCE(vc.n, 0) AS varian,
                     pv.id_varian_produk AS id_varian,
                     COALESCE(pv.harga_satuan, 0) AS harga,
@@ -24,22 +36,23 @@ final class Menu {
              FROM produk p
              JOIN kategori_produk k ON k.id_kategori_produk = p.id_kategori_produk
              JOIN profil_penjual pp ON pp.id_profil_penjual = p.id_profil_penjual
+             LEFT JOIN users up ON up.id_user = p.id_penjual
              LEFT JOIN LATERAL (
                  SELECT v.id_varian_produk, v.harga_satuan, v.stok
                  FROM varian_produk v
                  WHERE v.id_produk = p.id_produk AND v.status_aktif = TRUE
                  ORDER BY v.id_varian_produk
                  LIMIT 1
-                            ) pv ON TRUE 
-                            LEFT JOIN LATERAL (
+             ) pv ON TRUE
+             LEFT JOIN LATERAL (
                  SELECT COUNT(*) AS n
                  FROM varian_produk v
                  WHERE v.id_produk = p.id_produk AND v.status_aktif = TRUE
              ) vc ON TRUE
-             WHERE " . ($profilId === null ? 'TRUE' : 'p.id_profil_penjual = :p') . "
+             WHERE $where
              ORDER BY p.id_produk"
         );
-        $stmt->execute($profilId === null ? [] : [':p' => $profilId]);
+        $stmt->execute($bind);
         $rows = $stmt->fetchAll();
 
         foreach ($rows as &$r) {
@@ -51,12 +64,23 @@ final class Menu {
             $r['stok']        = (int) $r['stok'];
             $r['gambar']      = Media::url($r['gambar']);
         }
-            unset($r['variants_json']);
+        unset($r);
 
-            return $rows;
+        return $rows;
+    }
+
+    public static function riwayatStok(?int $profilId = null, ?int $penjualUserId = null, int $limit = 200): array {
+        if ($penjualUserId !== null) {
+            $where = 'p.id_penjual = :u';
+            $bind = [':u' => $penjualUserId];
+        } elseif ($profilId !== null) {
+            $where = 'p.id_profil_penjual = :p';
+            $bind = [':p' => $profilId];
+        } else {
+            $where = 'TRUE';
+            $bind = [];
         }
 
-    public static function riwayatStok(int $profilId, int $limit = 200): array {
         $stmt = Database::connection()->prepare(
             "SELECT to_char(l.created_at AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD HH24:MI') AS waktu,
                     p.nama_produk, v.nama_varian,
@@ -72,11 +96,11 @@ final class Menu {
              JOIN produk p ON p.id_produk = v.id_produk
              JOIN profil_penjual pp ON pp.id_profil_penjual = p.id_profil_penjual
              LEFT JOIN users u ON u.id_user = l.id_user
-             WHERE " . ($profilId === null ? 'TRUE' : 'p.id_profil_penjual = :p') . "
+             WHERE $where
              ORDER BY l.created_at DESC, l.id_stok_log DESC
              LIMIT " . max(1, min($limit, 500))
         );
-        $stmt->execute($profilId === null ? [] : [':p' => $profilId]);
+        $stmt->execute($bind);
 
         $out = [];
         foreach ($stmt->fetchAll() as $r) {

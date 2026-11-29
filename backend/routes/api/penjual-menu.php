@@ -18,26 +18,27 @@ handleCors();
  *                                     varian_json=[{id?,nama,harga,stok},...] (atau harga+stok legacy → Reguler)
  * DELETE /api/penjual/menu?id=ID      nonaktifkan menu
  */
-$auth   = requirePermission('produk.kelola', 'produk.lihat_semua');
+$auth   = requirePermission('produk.kelola', 'analitik.toko');
 $userId = (int) $auth['sub'];
 $method = $_SERVER['REQUEST_METHOD'];
 $bisaKelola = hasPermission($auth, 'produk.kelola');
 
 try {
-    $profilId = null;
-    if ($bisaKelola) {
-        $profilId = Penjual::profilIdForUser($userId);
+    $profilId = Penjual::profilIdForUser($userId);
     if (!$profilId) {
         jsonResponse(403, ['message' => 'Profil penjual belum tersedia.']);
-        }
     }
 
     if ($method === 'GET') {
-        jsonResponse(200, ['success' => true, 'data' => Menu::untukPenjual($profilId)]);
+        // Jika penjual: filter berdasarkan id_penjual ($userId). Jika admin_penjual: filter berdasarkan stand ($profilId)
+        $data = $bisaKelola
+            ? Menu::untukPenjual(null, $userId)
+            : Menu::untukPenjual($profilId, null);
+        jsonResponse(200, ['success' => true, 'data' => $data]);
     }
 
     if (!$bisaKelola) {
-        jsonResponse(403, ['message' => 'Admin kantin hanya dapat melihat menu penjual']);
+        jsonResponse(403, ['message' => 'Admin kantin hanya dapat melihat daftar produk penjual']);
     }
 
     if ($method === 'POST') {
@@ -56,7 +57,7 @@ try {
             jsonResponse(400, ['message' => 'Validasi gagal', 'errors' => ['id' => 'ID menu wajib diisi.']]);
         }
 
-        MenuService::nonaktifkan($profilId, $id);
+        MenuService::nonaktifkan($profilId, $id, $userId);
         jsonResponse(200, ['success' => true, 'message' => 'Menu dinonaktifkan.']);
     }
 

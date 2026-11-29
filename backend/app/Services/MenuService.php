@@ -83,7 +83,7 @@ final class MenuService {
                 'SELECT v.stok, p.id_produk, p.status_produk
                  FROM varian_produk v
                  JOIN produk p ON p.id_produk = v.id_produk
-                 WHERE v.id_varian_produk = :v AND p.id_profil_penjual = :u
+                 WHERE v.id_varian_produk = :v AND p.id_penjual = :u
                  FOR UPDATE OF v'
             );
             $stmt->execute([':v' => $idVarian, ':u' => $userId]);
@@ -273,11 +273,12 @@ final class MenuService {
         );
         $idStandUtama = (int) ($standStmt->fetchColumn() ?: $profilId);
         $stmt = $pdo->prepare(
-            'INSERT INTO produk (id_profil_penjual, id_kategori_produk, nama_produk, deskripsi, gambar, status_produk)
+            'INSERT INTO produk (id_profil_penjual, id_penjual, id_kategori_produk, nama_produk, deskripsi, gambar, status_produk)
              VALUES (:p, :u, :k, :n, :d, :g, :s)
              RETURNING id_produk'
         );
         $stmt->execute([
+            ':id' => $id,
             ':p' => $idStandUtama,
             ':u' => $userId,
             ':k' => $d['kategori'],
