@@ -59,6 +59,16 @@ $brandHref = $isSuper ? '/admin/pengguna.php' : '/admin/dashboard.php';
           </a>
         </li>
         <li>
+       <a href="/admin/menu.php" class="<?= $activeNav === 'menu' ? 'gk-active' : '' ?>">
+         <i class="fas fa-utensils"></i><span>Manajemen Menu &amp; Stok</span>
+       </a>
+     </li>
+     <li>
+       <a href="/admin/mutasi-stok.php" class="<?= $activeNav === 'mutasi' ? 'gk-active' : '' ?>">
+         <i class="fas fa-exchange-alt"></i><span>Mutasi Stok</span>
+       </a>
+     </li>
+        <li>
           <a href="/admin/laporan.php" class="<?= $activeNav === 'laporan' ? 'gk-active' : '' ?>">
             <i class="fas fa-file-invoice-dollar"></i><span>Laporan Transaksi</span>
           </a>

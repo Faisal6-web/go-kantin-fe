@@ -15,7 +15,7 @@ handleCors();
  * PUT /api/penjual/pesanan   {id, aksi}                 aksi: konfirmasi|proses|siap|selesai|batal
  */
 $auth   = requirePermission('pesanan.kelola_toko');
-$method = $_SERVER['REQUEST_METHOD'];
+$userId   = (int) ($auth['sub'] ?? 0);
 $method   = $_SERVER['REQUEST_METHOD'];
 $profilId = Penjual::profilIdForUser($userId);
 

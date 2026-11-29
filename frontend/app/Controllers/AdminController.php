@@ -161,7 +161,7 @@ final class AdminController extends Controller {
     }
 
     public function menu(): void {
-        $this->requirePenjual();
+        $this->requireRole('admin_penjual', 'penjual');
 
         $res = Penjual::menu();
         $products = [];
@@ -182,7 +182,7 @@ final class AdminController extends Controller {
    /** POST /admin/menu.php (aksi=simpan): tambah atau ubah menu, termasuk upload gambar. */
     public function simpanMenu(): void
     {
-        $this->requirePenjual();
+        $this->requireRole('admin_penjual', 'penjual');
 
         // Kalau ukuran request melebihi post_max_size, PHP mengosongkan $_POST dan $_FILES
         if (!$_POST && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
@@ -257,7 +257,7 @@ final class AdminController extends Controller {
     /** POST /admin/menu.php (aksi=nonaktif). */
     public function nonaktifkanMenu(): void
     {
-        $this->requirePenjual();
+        $this->requireRole('admin_penjual', 'penjual');
 
         $id = (int) ($_POST['id'] ?? 0);
         if ($id < 1) {
@@ -274,7 +274,7 @@ final class AdminController extends Controller {
     /** POST /admin/menu.php (aksi=stok): tambah, kurangi, atau atur stok. */
     public function ubahStok(): void
     {
-        $this->requirePenjual();
+        $this->requireRole('admin_penjual', 'penjual');
 
         $idVarian = (int) ($_POST['id_varian'] ?? 0);
         $jenis = (string) ($_POST['jenis'] ?? '');
@@ -301,7 +301,7 @@ final class AdminController extends Controller {
 
     public function mutasiStok(): void
     {
-        $this->requirePenjual();
+        $this->requireRole('admin_penjual', 'penjual');
 
         $res = Penjual::stokLog();
         $logs = [];
