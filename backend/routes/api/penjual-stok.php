@@ -19,6 +19,7 @@ $auth   = requirePermission('produk.kelola', 'analitik.toko');
 $userId = (int) $auth['sub'];
 $method = $_SERVER['REQUEST_METHOD'];
 $bisaKelola = hasPermission($auth, 'produk.kelola');
+$isAdminStand = hasPermission($auth, 'analitik.toko') || hasPermission($auth, 'stand.kelola');
 
 try {
     $profilId = Penjual::profilIdForUser($userId);
@@ -27,9 +28,9 @@ try {
     }
 
     if ($method === 'GET') {
-        $data = $bisaKelola
-            ? Menu::riwayatStok(null, $userId)
-            : Menu::riwayatStok($profilId, null);
+        $data = $isAdminStand
+            ? Menu::riwayatStok($profilId, null)
+            : Menu::riwayatStok(null, $userId);
         jsonResponse(200, ['success' => true, 'data' => $data]);
     }
 

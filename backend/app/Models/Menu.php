@@ -32,7 +32,7 @@ final class Menu {
                     COALESCE(vc.n, 0) AS varian,
                     pv.id_varian_produk AS id_varian,
                     COALESCE(pv.harga_satuan, 0) AS harga,
-                    COALESCE(pv.stok, 0) AS stok
+                    COALESCE(pv.stok, 0) AS stok,
                     COALESCE(vj.variants_json, '[]'::json) AS variants_json
              FROM produk p
              JOIN kategori_produk k ON k.id_kategori_produk = p.id_kategori_produk
@@ -80,11 +80,14 @@ final class Menu {
             $decoded          = is_string($r['variants_json'] ?? null)
                 ? json_decode($r['variants_json'], true)
                 : ($r['variants_json'] ?? []);
-            $r['variants']    = is_array($decoded) ? $decoded : [];
-            unset($r['variants_json']);
+            $r['variants']    = array_map(static fn (array $v): array => [
+                'id'    => (int) ($v['id'] ?? 0),
+                'nama'  => (string) ($v['nama'] ?? ''),
+                'harga' => (int) round((float) ($v['harga'] ?? 0)),
+                'stok'  => (int) ($v['stok'] ?? 0),
+            ], is_array($decoded) ? $decoded : []);
+             unset($r['variants_json']);
         }
-        unset($r);
-
         return $rows;
     }
 

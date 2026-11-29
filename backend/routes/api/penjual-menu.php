@@ -22,6 +22,7 @@ $auth   = requirePermission('produk.kelola', 'analitik.toko');
 $userId = (int) $auth['sub'];
 $method = $_SERVER['REQUEST_METHOD'];
 $bisaKelola = hasPermission($auth, 'produk.kelola');
+$isAdminStand = hasPermission($auth, 'analitik.toko') || hasPermission($auth, 'stand.kelola');
 
 try {
     $profilId = Penjual::profilIdForUser($userId);
@@ -31,9 +32,9 @@ try {
 
     if ($method === 'GET') {
         // Jika penjual: filter berdasarkan id_penjual ($userId). Jika admin_penjual: filter berdasarkan stand ($profilId)
-        $data = $bisaKelola
-            ? Menu::untukPenjual(null, $userId)
-            : Menu::untukPenjual($profilId, null);
+        $data = $isAdminStand
+            ? Menu::untukPenjual($profilId, null)
+            : Menu::untukPenjual(null, $userId);
         jsonResponse(200, ['success' => true, 'data' => $data]);
     }
 
