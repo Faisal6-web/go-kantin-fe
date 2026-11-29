@@ -11,8 +11,8 @@ final class ApiClient {
     {
         static $url = null;
         if ($url === null) {
-            $config = require dirname(__DIR__, 2) . '/config/app.php';
-            $url = getenv('api_base_url') ?: '[http://127.0.0.1:8001/api] (http://127.0.0.1:8001/api)';
+            $envUrl = getenv('API_BASE_URL') ?: getenv('api_base_url');
+            $url = rtrim((string) ($envUrl ?: ($config['api_base_url'] ?? 'http://127.0.0.1:8001/api')), '/');
         }
         return $url;
     }
