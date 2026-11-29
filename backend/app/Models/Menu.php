@@ -33,6 +33,7 @@ final class Menu {
                     pv.id_varian_produk AS id_varian,
                     COALESCE(pv.harga_satuan, 0) AS harga,
                     COALESCE(pv.stok, 0) AS stok
+                    COALESCE(vj.variants_json, '[]'::json) AS variants_json
              FROM produk p
              JOIN kategori_produk k ON k.id_kategori_produk = p.id_kategori_produk
              JOIN profil_penjual pp ON pp.id_profil_penjual = p.id_profil_penjual
@@ -49,6 +50,19 @@ final class Menu {
                  FROM varian_produk v
                  WHERE v.id_produk = p.id_produk AND v.status_aktif = TRUE
              ) vc ON TRUE
+             LEFT JOIN LATERAL (
+                 SELECT json_agg(
+                     json_build_object(
+                         'id', v.id_varian_produk,
+                         'nama', v.nama_varian,
+                         'harga', v.harga_satuan,
+                         'stok', v.stok
+                     )
+                     ORDER BY v.id_varian_produk
+                 ) AS variants_json
+                 FROM varian_produk v
+                 WHERE v.id_produk = p.id_produk AND v.status_aktif = TRUE
+             ) vj ON TRUE
              WHERE $where
              ORDER BY p.id_produk"
         );
@@ -63,6 +77,11 @@ final class Menu {
             $r['harga']       = (int) round((float) $r['harga']);
             $r['stok']        = (int) $r['stok'];
             $r['gambar']      = Media::url($r['gambar']);
+            $decoded          = is_string($r['variants_json'] ?? null)
+                ? json_decode($r['variants_json'], true)
+                : ($r['variants_json'] ?? []);
+            $r['variants']    = is_array($decoded) ? $decoded : [];
+            unset($r['variants_json']);
         }
         unset($r);
 

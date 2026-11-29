@@ -86,18 +86,22 @@
   }
 
   $(document).on('click', '#btn-tambah-produk', function () {
+    $('#modal-produk-title').text('Tambah Menu');
     $('#form-produk-id').val('');
+    $('#form-produk-nama').val('');
     $('#form-produk-kategori').prop('selectedIndex', 0);
     $('#form-produk-status').val('aktif');
     $('#form-produk-deskripsi').val('');
     $('#form-produk-gambar').val('');
     setPreview('');
     renderVariants([{ id: 0, nama: 'Reguler', harga: '', stok: '' }]);
+    $('#modal-produk').modal('show');
   });
 
   $(document).on('click', '[data-edit-product]', function () {
-    var $b = $(this);
+    $('#modal-produk-title').text('Edit Menu');
     $('#form-produk-id').val($b.data('id'));
+    $('#form-produk-nama').val($b.data('nama') || '');
     $('#form-produk-deskripsi').val($b.data('deskripsi') || '');
     $('#form-produk-gambar').val('');
     setPreview($b.data('gambar') || '');
@@ -107,6 +111,7 @@
     }
     $('#form-produk-status').val($b.data('status') || 'aktif');
     renderVariants(parseVariants($b.attr('data-variants')));
+    $('#modal-produk').modal('show');
   });
 
   $(document).on('click', '#btn-tambah-varian', function () {
@@ -139,9 +144,13 @@
   });
 
   $(document).on('click', '[data-adjust-stock]', function () {
-    var variants = parseVariants($(this).attr('data-variants'));
+    var $b = $(this);
+    var variants = parseVariants($b.attr('data-variants'));
+    $('#form-stok-nama').val($b.data('nama') || '');
     fillStockSelect(variants);
+    $('#form-stok-jumlah').val(1);
     $('#form-stok-keterangan').val('');
+    $('#modal-stok').modal('show');
   });
 
   $(document).on('change', '#form-produk-gambar', function () {
