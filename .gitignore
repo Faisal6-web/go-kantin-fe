@@ -1,0 +1,32 @@
+# File Environment & Rahasia
+.env
+.env.*
+!.env.example
+
+# Dependency PHP / Composer (jika ada)
+vendor/
+composer.phar
+
+# File Upload Sementara (opsional: abaikan isi upload lokal kecuali .gitkeep)
+backend/public/uploads/*
+!backend/public/uploads/.gitkeep
+frontend/public/uploads/*
+!frontend/public/uploads/.gitkeep
+
+# Log & Cache
+*.log
+*.cache
+tmp/
+temp/
+
+# Editor & IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# File Sistem Windows & macOS
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store

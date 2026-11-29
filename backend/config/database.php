@@ -7,7 +7,7 @@ function getConnection(): PDO
         return $pdo;
     }
 
-    $host = getenv('DB_HOST') ?:'localhost';
+    $host = getenv('DB_HOST') ?:'127.0.0.1';
     $port = getenv('DB_PORT') ?: 5432;
     $name = getenv('DB_NAME') ?:'go_kantin';
     $user = getenv('DB_USER') ?: 'postgres';
