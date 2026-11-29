@@ -2,6 +2,10 @@
 --            dan sinkronisasi kategori registrasi penjual
 
 BEGIN;
+ALTER TABLE profil_penjual
+    ADD COLUMN IF NOT EXISTS jam_buka TIME DEFAULT TIME '08:00',
+    ADD COLUMN IF NOT EXISTS jam_tutup TIME DEFAULT TIME '15:00',
+    ADD COLUMN IF NOT EXISTS status_buka BOOLEAN NOT NULL DEFAULT TRUE;
 
 -- 1. Tambah role admin_penjual & perbarui deskripsi role penjual
 INSERT INTO roles (nama_role, deskripsi) VALUES

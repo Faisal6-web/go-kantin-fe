@@ -9,7 +9,11 @@ use App\Models\Penjual;
 
 final class AdminController extends Controller {
     public function dashboard(): void {
-        $this->requireAdminPenjual();
+    if (Auth::hasRole('penjual') && !Auth::hasRole('admin_penjual')) {
+            $this->dashboardPenjual();
+            return;
+        }    
+    $this->requireAdminPenjual();
 
         $res = Penjual::dashboard();
         if ($res['ok'] && is_array($res['data'])) {
